@@ -28,3 +28,7 @@ DATABASE_URL=postgres://localhost/tracker APP_PASSWORD=test SESSION_SECRET=test 
 Then open http://localhost:3000 in Chrome or Firefox.
 
 To run the tests: `createdb tracker_test && DATABASE_URL=postgres://localhost/tracker_test npm test`. Drop that database before running them again.
+
+## Deploying
+
+Coolify builds this folder from the `main` branch, using `compose.yml`. The app has to join Coolify's predefined network to reach Postgres ("Connect To Predefined Network" in the app's settings). Only pushes that change something in `tracker/` should start a deployment.
