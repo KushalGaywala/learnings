@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Learning timetable</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/icon.svg">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="row"><h1>Learning timetable</h1>
+    <nav hidden aria-label="Views"><a href="#week">Week</a><a href="#year">Year</a><a href="#log">Log</a><button data-a="out">Sign out</button></nav></div>
+  <div class="next"><div id="next"><p>Opening your plan</p><p class="big">One moment</p></div><div class="figs" id="figs"></div></div>
+</div></header>
+<main class="in" id="view"></main>
+<dialog id="ed" aria-labelledby="edh"></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
