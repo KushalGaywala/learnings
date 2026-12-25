@@ -2,7 +2,9 @@
 
 Learn the basics of each area once, keep them alive with practice every week, then grow into bigger projects.
 
-German comes first: 2 hours a day. Tech gets about 5 hours a week, in three sessions. In a bad week, skip tech and keep German.
+German comes first: 2 hours a day. DSA is a daily habit too, whatever else is planned. The courses get 4 to 5 hours a week: Tuesday (1 h), Saturday (3 h) and some Thursdays (1 h). In a bad week, skip the courses and keep German and DSA.
+
+The day of every session is in the [habit tracker](tracker/README.md), which also records how German, DSA and learning went each day.
 
 ## Every tech session
 
@@ -12,19 +14,19 @@ German comes first: 2 hours a day. Tech gets about 5 hours a week, in three sess
 
 ## The three stages
 
-| Stage | Two weekday sessions (1 h each) | Weekend session (3 h) |
+| Stage | Weekday sessions (1 h each) | Saturday (3 h) |
 |---|---|---|
-| **1. Learn** (Jan–Nov 2027) | One on the new area, one exercise in DSA or an area you've already learned | The new area. On the last weekend of each month, a small project |
-| **2. Practise** (for good) | One DSA problem, one exercise in another area | A small project |
-| **3. Bigger projects** | One DSA problem, one exercise in an area the project doesn't use | The project |
+| **1. Learn** (Jan–Nov 2027) | Tuesday: the new area. From March, about every second Thursday: an exercise in the area before it | The new area. Once or twice a month, a small project |
+| **2. Practise** (for good) | Thursday: an exercise in one of the areas | A small project |
+| **3. Bigger projects** | Thursday: an exercise in an area the project doesn't use | The project |
 
-The exercises never stop. Only the weekend session changes. After a bigger project, go back to stage 2 until you want the next one.
+Daily DSA and the exercises never stop. Only the Saturday session changes. After a bigger project, go back to stage 2 until you want the next one.
 
 ## Stage 1: what to learn, in order
 
 An area is learned when you pass its test from an empty folder, using docs but no AI. It then joins the weekly exercises. If you don't pass, spend another week or two on what went wrong and try again.
 
-**Learned so far:** DSA (medium level, so it's in the exercises from the start)
+**Learned so far:** DSA (medium level, so you practise it from the start)
 
 | Dates (2027) | Area | Main resource | Test |
 |---|---|---|---|
@@ -38,33 +40,29 @@ The six weeks after 21 November are free, for weeks that slip. If you miss a wee
 
 ## January: FastAPI + Next.js
 
-DSA takes the second weekday session, because it's the only thing you have to practise so far.
+Two sessions a week, next to daily DSA. The Thursday exercises start in March, once there is a learned area to practise.
 
 ### Week 1 (4–10 Jan): a basic API
 
-- [ ] **Weekday 1:** Install Node 26 LTS from nodejs.org and [uv](https://docs.astral.sh/uv/getting-started/installation/). Create a FastAPI project with one GET endpoint and open its `/docs` page.
-- [ ] **Weekday 2:** DSA. Say "practice" and Claude sets a problem.
-- [ ] **Weekend:** Path, query and body parameters with Pydantic models. Then create, read, update and delete for one thing (for example German words), kept in memory, with a proper 404 and pytest tests.
+- [ ] **Tue 5 Jan:** Install Node 26 LTS from nodejs.org and [uv](https://docs.astral.sh/uv/getting-started/installation/). Create a FastAPI project with one GET endpoint and open its `/docs` page.
+- [ ] **Sat 9 Jan:** Path, query and body parameters with Pydantic models. Then create, read, update and delete for one thing (for example German words), kept in memory, with a proper 404 and pytest tests.
 
 ### Week 2 (11–17 Jan): a database
 
-- [ ] **Weekday 1:** Run Postgres in Docker and connect to it from FastAPI with SQLModel. Give each request its own database session with `Depends`.
-- [ ] **Weekday 2:** DSA.
-- [ ] **Weekend:** Move last weekend's API to Postgres and add pagination. Keep the tests passing.
+- [ ] **Tue 12 Jan:** Run Postgres in Docker and connect to it from FastAPI with SQLModel. Give each request its own database session with `Depends`.
+- [ ] **Sat 16 Jan:** Move last weekend's API to Postgres and add pagination. Keep the tests passing.
 
 ### Week 3 (18–24 Jan): the frontend
 
-- [ ] **Weekday 1:** A new Next.js app with the App Router and TypeScript: two pages, a shared layout and links between them.
-- [ ] **Weekday 2:** DSA.
-- [ ] **Weekend:** Load your API's list on the server, add a filter that runs in the browser, then a form that adds an item. Include loading and error states.
+- [ ] **Tue 19 Jan:** A new Next.js app with the App Router and TypeScript: two pages, a shared layout and links between them.
+- [ ] **Sat 23 Jan:** Load your API's list on the server, add a filter that runs in the browser, then a form that adds an item. Include loading and error states.
 
 ### Week 4 (25–31 Jan): from memory
 
-- [ ] **Weekday 1:** From an empty file, write one endpoint that reads from Postgres, with a test.
-- [ ] **Weekday 2:** DSA.
-- [ ] **Weekend, small project 1:** A page that shows 10 German words and saves which ones you knew. You can reuse your own code from weeks 1–3.
+- [ ] **Tue 26 Jan:** From an empty file, write one endpoint that reads from Postgres, with a test.
+- [ ] **Sat 30 Jan, small project 1:** A page that shows 10 German words and saves which ones you knew. You can reuse your own code from weeks 1–3.
 
-February covers linked tables, form errors, login, Docker Compose and end-to-end tests, and ends with the test on 27–28 February. At the end of January, tell Claude "plan next month" to get the sessions.
+February covers linked tables, form errors, login, Docker Compose and end-to-end tests, and ends with the test on Saturday 27 February. At the end of January, tell Claude "plan next month" to get the sessions.
 
 ## DSA
 
@@ -72,7 +70,7 @@ February covers linked tables, form errors, login, Docker Compose and end-to-end
 - **Each session:** one medium with a 40-minute limit and no hints. Then spend 20 minutes on the pattern, and write one line on what in the problem should have pointed you to it. Expect to miss the limit often at first.
 - **If you needed help:** solve the same problem again from memory in your next DSA session.
 - **Language:** Python, except while you're learning Go or Rust. Then use that language, so one session practises both.
-- **How often:** every week in January and February, every second week from March to November, then every week again.
+- **How often:** every day, like German. "practice" gives you a DSA problem, except for the Thursday session, which is for an area you've already learned.
 
 ## Exercises and small projects
 
