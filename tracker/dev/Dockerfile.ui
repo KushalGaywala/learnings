@@ -1,0 +1,6 @@
+# The browser and the Playwright package must be the same version.
+FROM mcr.microsoft.com/playwright:v1.66.1-noble
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci && npm install --no-save playwright@1.66.1
+CMD ["node", "dev/ui.mjs"]

@@ -1,0 +1,76 @@
+# Local development and tests. Everything runs in containers; nothing is installed on your computer.
+#
+#   docker compose -f compose.dev.yml up --build -d        start it: http://localhost:43117, password "dev"
+#   docker compose -f compose.dev.yml run --build --rm api-test    test the server
+#   docker compose -f compose.dev.yml run --rm ui-test     test the page in a real browser
+#   docker compose -f compose.dev.yml down -v              stop and delete the local data
+#
+# Coolify does not use this file. It deploys compose.yml.
+name: tracker-dev
+
+services:
+  tracker:
+    build: .
+    command: node --watch-path=server.js --watch-path=public server.js
+    environment:
+      DATABASE_URL: postgres://tracker:dev@db/tracker
+      APP_PASSWORD: dev
+      SESSION_SECRET: dev
+    volumes:
+      - ./server.js:/app/server.js:ro
+      - ./seed.json:/app/seed.json:ro
+      - ./public:/app/public:ro
+    ports:
+      - "127.0.0.1:43117:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: tracker
+      POSTGRES_PASSWORD: dev
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tracker"]
+      interval: 2s
+      retries: 20
+
+  # Same image as production, with a new database for every run.
+  api-test:
+    profiles: [test]
+    build: .
+    command: sh -c "node dev/fresh-db.js && node --test"
+    environment:
+      DATABASE_URL: postgres://tracker:dev@db/api_test
+    volumes:
+      - ./dev:/app/dev:ro
+      - ./test:/app/test:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Starts its own copy of the app with a new database, then clicks through it.
+  ui-test:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: dev/Dockerfile.ui
+    environment:
+      DATABASE_URL: postgres://tracker:dev@db/ui_test
+      APP_PASSWORD: dev
+      SESSION_SECRET: dev
+    volumes:
+      - ./server.js:/app/server.js:ro
+      - ./seed.json:/app/seed.json:ro
+      - ./public:/app/public:ro
+      - ./dev:/app/dev:ro
+      - ./dev/shots:/shots
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  data:

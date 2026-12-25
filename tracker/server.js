@@ -19,23 +19,23 @@ const realDate = v => /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v)
 const text = max => ({ sql: `text not null default ''`, ok: v => typeof v === 'string' && v.length <= max });
 const int = (min, max) => ({ sql: `integer not null default ${min}`, ok: v => Number.isInteger(v) && v >= min && v <= max });
 const bool = { sql: 'boolean not null default false', ok: v => typeof v === 'boolean' };
-const day = { sql: 'date not null', ok: v => typeof v === 'string' && realDate(v) };
-const maybeDay = { sql: 'date', ok: v => v === '' || day.ok(v) };
+const name = { sql: "text not null default ''", ok: v => typeof v === 'string' && v.trim() !== '' && v.length <= 30 };
+const maybeDay = { sql: 'date', ok: v => v === '' || (typeof v === 'string' && realDate(v)) };
 const maybeTime = { sql: 'time', ok: v => v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v) };
-const links = {
-  sql: `jsonb not null default '[]'`, json: true,
-  ok: v => Array.isArray(v) && v.length <= 10 && v.every(l => typeof l?.t === 'string' && /^https:\/\//.test(l?.u) && JSON.stringify(l).length < 600),
-};
 
 const tables = {
-  sessions: { week: day, slot: text(10), area: text(20), title: text(200), detail: text(2000), mins: int(5, 600), kind: text(20), links, date: maybeDay, time: maybeTime, done: bool, doneOn: maybeDay },
-  german: { m: int(0, 1440) },
-  log: { date: day, area: text(20), what: text(300), kind: text(20), result: text(20), hard: text(2000), planned: bool },
-  areas: { name: text(100), start: day, end: day, test: text(1000), links, passed: maybeDay },
+  // the daily columns, in the order of pos. A removed column is switched off, so its blocks can come back.
+  habits: { name, pos: int(0, 9999), off: bool },
+  // one block: the id is its day and column, like 2027-01-05_german. v is how the session felt: 0 not done, 1 bad, 2 so-so, 3 good
+  marks: { v: int(0, 3) },
+  // the categories of the to-dos, in the same way: one with to-dos is only switched off
+  cats: { name, pos: int(0, 9999), off: bool },
+  // date: the day it is planned for, or empty while it is unassigned
+  todos: { title: text(200), detail: text(2000), mins: int(0, 600), kind: text(30), cat: text(50), date: maybeDay, time: maybeTime, done: bool, doneOn: maybeDay, result: text(20), hard: text(2000) },
 };
 
-const q = name => `"${name}"`;
-const toDb = (col, v) => (col.json ? JSON.stringify(v) : v === '' && !col.sql.startsWith('text') ? null : v);
+const q = s => `"${s}"`;
+const toDb = (col, v) => (v === '' && !col.sql.startsWith('text') ? null : v);
 
 async function put(client, table, id, body) {
   const cols = Object.keys(body), vals = cols.map(c => toDb(tables[table][c], body[c]));
@@ -43,6 +43,18 @@ async function put(client, table, id, body) {
     `insert into ${q(table)} (id${cols.map(c => ', ' + q(c)).join('')}) values ($1${cols.map((_, i) => `, $${i + 2}`).join('')})
      on conflict (id) do update set ${cols.map(c => `${q(c)} = excluded.${q(c)}`).join(', ')}`, [id, ...vals]);
 }
+
+/* The first version had a plan for January, a separate log and German in minutes. Its tables (sessions, areas, german, log) stay in the database, unused.
+   What I added, planned or finished there moves over. */
+const oldKind = `case kind when 'project' then 'Small project' when 'step' then '' else initcap(kind) end`;
+const fromFirstVersion = [
+  `insert into todos (id, title, detail, mins, kind, cat, date, time, done, "doneOn")
+     select id, title, detail, mins, ${oldKind}, case when area in (select id from cats) then area else '' end, case when done then coalesce(date, "doneOn") else date end, time, done, "doneOn"
+     from sessions where slot = '' on conflict (id) do nothing`,
+  `update todos t set date = coalesce(s.date, t.date), time = s.time, done = s.done, "doneOn" = s."doneOn"
+     from sessions s where s.id = t.id and s.slot <> '' and (s.done or s.date is not null)`,
+  `update todos t set result = l.result, hard = l.hard from log l where t.done and t.title = l.what and t."doneOn" = l.date`,
+];
 
 async function prepare() {
   for (let i = 1; ; i++) {
@@ -56,16 +68,26 @@ async function prepare() {
   try {
     await client.query('begin');
     await client.query('select pg_advisory_xact_lock(4120271)');
-    for (const [name, cols] of Object.entries(tables)) {
-      await client.query(`create table if not exists ${q(name)} (id text primary key${Object.entries(cols).map(([c, t]) => `, ${q(c)} ${t.sql}`).join('')})`);
+    for (const [table, cols] of Object.entries(tables)) {
+      await client.query(`create table if not exists ${q(table)} (id text primary key)`);
+      for (const [c, t] of Object.entries(cols)) await client.query(`alter table ${q(table)} add column if not exists ${q(c)} ${t.sql}`);
     }
     await client.query('create table if not exists meta (key text primary key, at timestamptz not null default now())');
-    // The plan is loaded once. Deleting everything later does not bring it back.
-    const first = await client.query(`insert into meta (key) values ('seeded') on conflict do nothing`);
-    if (first.rowCount) {
+    // Each part is loaded once, so nothing you remove later comes back.
+    const once = async key => (await client.query('insert into meta (key) values ($1) on conflict do nothing', [key])).rowCount > 0;
+    const had = async table => (await client.query('select to_regclass($1) as t', [table])).rows[0].t !== null;
+    if (await once('columns')) {
+      for (const [pos, name] of ['German', 'DSA', 'Learning'].entries()) await put(client, 'habits', name.toLowerCase(), { name, pos });
+      // Minutes say nothing about how it felt, so every day with German counts as good.
+      if (await had('german')) await client.query(`insert into marks (id, v) select id || '_german', 3 from german where m > 0`);
+      console.log('set up the columns');
+    }
+    if (await once('courses')) {
       const seed = JSON.parse(readFileSync(new URL('seed.json', import.meta.url), 'utf8'));
-      for (const [table, rows] of Object.entries(seed)) for (const { id, ...row } of rows) await put(client, table, id, row);
-      console.log('loaded the starting plan');
+      for (const { id, ...cat } of seed.cats) await put(client, 'cats', id, cat);
+      for (const { id, ...todo } of seed.todos) await put(client, 'todos', id, todo);
+      if (await had('sessions')) for (const sql of fromFirstVersion) await client.query(sql);
+      console.log('loaded the courses');
     }
     await client.query('commit');
   } catch (e) { await client.query('rollback'); throw e; } finally { client.release(); }
@@ -149,12 +171,12 @@ async function handle(req, res) {
 
   if (pathname === '/api/logout' && method === 'POST') return send(res, 200, { ok: true }, { 'set-cookie': cookie('', 0) });
   if (pathname === '/api/state' && method === 'GET') {
-    const names = Object.keys(tables), rows = await Promise.all(names.map(n => pool.query(`select * from ${q(n)}`)));
+    const names = Object.keys(tables), rows = await Promise.all(names.map(n => pool.query(`select ${['id', ...Object.keys(tables[n])].map(q).join(', ')} from ${q(n)}`)));
     return send(res, 200, Object.fromEntries(names.map((n, i) => [n, rows[i].rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v ?? ''])))])));
   }
 
   const [, table, id] = /^\/api\/([a-z]+)\/([\w-]{1,64})$/.exec(pathname) || [];
-  if (!table || !Object.hasOwn(tables, table) || (table === 'german' && !realDate(id))) return send(res, 404, { error: 'Not found.' });
+  if (!table || !Object.hasOwn(tables, table) || (table === 'marks' && !(realDate(id.slice(0, 10)) && /^_[\w-]{1,50}$/.test(id.slice(10)))) || (['habits', 'cats'].includes(table) && id.length > 50)) return send(res, 404, { error: 'Not found.' });
   if (method === 'PUT') { await put(pool, table, id, check(table, await readJson(req))); return send(res, 200, { ok: true }); }
   if (method === 'PATCH') {
     const body = check(table, await readJson(req)), cols = Object.keys(body);

@@ -1,6 +1,8 @@
 node_modules
 .env
 test
+dev
 README.md
 compose.yml
+compose.dev.yml
 Dockerfile
